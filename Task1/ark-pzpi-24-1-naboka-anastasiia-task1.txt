@@ -1,0 +1,212 @@
+Vision and Scope Document
+for
+Software System for Staged Configuration Deployment Management for an Educational Robot Fleet
+Version 1.0 approved
+Prepared by Anastasiia Naboka,
+Student of Group PZPI-24-1
+5/10/2026
+
+Table of Contents
+
+1. Business Requirements	3
+1.1. Background	3
+1.2. Business Opportunity	3
+1.3. Business Objectives and Success Criteria	3
+1.4. Customer or Market Needs	4
+1.5. Business Risks	4
+2. Vision of the Solution	5
+2.1. Vision Statement	5
+2.2. Major Features	5
+2.3. Assumptions and Dependencies	5
+3. Scope and Limitations	6
+3.1. Scope of Initial Release	6
+3.1.1 Backend Server & Web API	6
+3.1.2 IoT Embedded Client (ESP32 Firmware in C++)	6
+3.1.3 Web & Mobile Client Interfaces:	6
+3.2. Scope of Subsequent Releases	6
+3.3. Limitations and Exclusions	7
+4. Business Context	8
+4.1. Stakeholder Profiles	8
+4.2. Project Priorities	9
+4.3. Operating Environment	9
+4.3.1 Server Environment	9
+4.3.2 IoT Client Hardware & Firmware Environment	9
+4.3.3 Client Interfaces	10
+4.3.4 Availability, Reliability, and Security Requirements	10
+
+
+
+Revision History
+
+
+Name
+Date
+Reason For Changes
+Version
+Anastasiia Naboka
+5/10/2026
+Initial draft created according to the NURE Software Engineering Department curriculum requirements and project specification ID 55.
+1.0 approved
+
+
+
+
+
+
+
+
+
+
+
+Business Requirements
+Background
+In contemporary university laboratories and STEM robotics centers, educational robot fleets often consist of dozens of heterogeneous or homogeneous autonomous units (mobile wheeled rovers, articulated robotic manipulators, and sensor-driven platforms). During laboratory sessions and research activities, instructors and students frequently update operational parameters, such as sensor calibration matrices, motor speed and acceleration thresholds, ultrasonic distance trip points, PID loop gains, and wireless network credentials.
+Currently, this configuration lifecycle is managed either via physical wired connections (USB/UART flashing) or through primitive broadcast network updates. Both workflows present severe operational vulnerabilities:
+An unverified or corrupted parameter set pushed to the entire fleet simultaneously can result in immediate hardware failure, sensor desynchronization, or actuator overheating ("bricking" the fleet).
+Embedded nodes traditionally lack deterministic self-testing routines to validate newly applied parameters in a controlled environment before engaging in active operation.
+In the event of configuration failure or sensor drift, robots have no autonomous capability to revert to a known stable operating baseline without manual intervention by technical staff.
+Laboratory supervisors spend excessive class time diagnosing obscure parameter discrepancies instead of focusing on pedagogical objectives.
+Business Opportunity
+The proposed system addresses the gap between industrial Over-The-Air (OTA) IoT fleet management systems (e.g., AWS IoT Device Management, Azure IoT Hub, BalenaCloud) and educational robotics. Commercial industrial platforms are overly complex, cost-prohibitive for academic budgets, and predominantly designed for binary operating system updates on high-power single-board computers (Raspberry Pi/Linux) rather than deterministic micro-configuration staging on resource-constrained microcontrollers (ESP32).
+Inspired by modern autonomous fleet infrastructure paradigms (such as Y Combinator’s Physical Turing), this software system provides a dedicated, lightweight, and resilient platform tailored specifically for staged configuration deployment across educational robots. The system ensures zero downtime by enforcing canary rollouts: every candidate configuration must pass automated verification on an isolated pilot node before wider deployment, with immediate hardware-level rollback upon fault detection.
+The system offers commercial viability through an Open-Core/SaaS licensing model for academic institutions, educational robotics clubs, and robotics kit manufacturers, substantially decreasing hardware maintenance expenditures.
+Business Objectives and Success Criteria
+BO-1: Eliminate educational laboratory downtime caused by invalid robot configurations, achieving 0% fleet-wide failure during scheduled classes.
+BO-2: Reduce the time required for engineering instructors to roll out, verify, and document configuration changes across a 30-robot fleet by 80% (from ~45 minutes to under 5 minutes).
+BO-3: Guarantee fully autonomous, fail-safe recovery (hardware rollback) of any affected robotic node within 5.0 seconds of anomaly detection, without requiring physical technician intervention.
+BO-4: Lower hardware repair costs associated with motor burnout and thermal overloads by 75% through real-time telemetry threshold enforcement.
+
+SC-1: 100% of candidate configurations are automatically diverted to a designated canary (test) node before gaining promotion eligibility for production units.
+SC-2: The automated rollback mechanism demonstrates a 100% success rate across all simulated critical telemetry thresholds during functional qualification.
+SC-3: The backend diagnostic module produces a clear, natural-language root-cause summary for at least 95% of aborted deployments.
+Customer Needs
+CN-1 (Safe Staging): Instructors need a mechanism to test experimental configuration profiles on a single robot without the risk of incapacitating the remaining robots in the fleet.
+CN-2 (Autonomous Rollback): Robot firmware must autonomously detect abnormal physical states (e.g., thermal spikes, out-of-range sensor readings) and restore the prior operational configuration from non-volatile storage without user input.
+CN-3 (Telemetry Transparency): Operators require real-time visibility into post-deployment telemetry (temperatures, distance sensor data, communication health) to make data-driven promotion decisions.
+CN-4 (Mobile In-Field Verification): Laboratory technicians need a portable mobile interface to inspect specific robots, scan identification markers (QR codes), review local pre-flight checklists, and authorize local profile activation via Bluetooth Low Energy (BLE).
+CN-5 (Root-Cause Explanation): Non-expert students and instructors require concise explanations of why a particular configuration was rejected without having to parse thousands of lines of raw JSON/telemetry logs.
+Business Risks
+BR-1 (Network Instability in Educational Laboratories): Unstable or crowded Wi-Fi networks may interrupt profile downloads.
+Mitigation: Implement SHA-256 payload integrity verification, transactional chunking, and persistent offline buffer caching on the ESP32.
+BR-2 (Power Interruption During NVS Write): An abrupt battery disconnect while writing configuration to flash memory could corrupt settings.
+Mitigation: Utilize atomic Dual-Slot (A/B) NVS memory banks with CRC32 checksums, ensuring the node always falls back to the previous intact slot if a write is interrupted.
+BR-3 (Sensor Calibration False Positives): Environmental variations (e.g., ambient classroom temperature) could prematurely trigger safety rollbacks.
+Mitigation: Introduce configurable hysteresis filters, moving-average smoothing, and operator-adjustable test tolerance margins.
+
+Vision of the Solution
+Vision Statement
+For educational robotics laboratories, instructors, and student engineering teams who face hardware downtime and configuration fragility, the Software System for Staged Configuration Deployment Management for an Educational Robot Fleet is an end-to-end IoT deployment orchestration platform. Unlike traditional mass-broadcast update tools or heavy enterprise IoT cloud suites, this product introduces canary testing workflows, automated real-time hardware telemetry qualification, and non-volatile dual-bank firmware rollbacks tailored specifically for resource-constrained robotic microcontrollers. It transforms unpredictable robot maintenance into a resilient, self-healing, and deterministic engineering process.
+Major Features
+MF-1 (Robot Fleet Node Management): Centralized registration, health tracking, and grouping of robotic nodes into Test (Canary), Production, and Maintenance clusters.
+MF-2 (Structured Configuration Versioning & Diff Engine): Schema-validated configuration profile creation with visual version comparison (diff) and semantic constraint checking.
+MF-3 (Staged Canary Deployment Pipeline): Automated sequential rollout orchestration (Draft  Canary Staging  Telemetry Evaluation  Fleet Promotion).
+MF-4 (Autonomous IoT Self-Test & Hardware Rollback): On-device pre-flight qualification routine on the ESP32 microcontroller with automatic dual-slot NVS parameter recovery upon threshold violations.
+MF-5 (Real-Time Telemetry & Fault Analytics): Time-series ingestion of environmental and operational metrics (temperature, distance, motor power, error codes) with threshold monitoring.
+MF-6 (AI/LLM-Driven Failure Synthesis): Automated diagnostic summaries synthesizing version discrepancies and telemetry logs into plain-language post-mortem reports.
+MF-7 (Administrative Governance & Backup): Role-Based Access Control (RBAC), cryptographically signed audit logs, and automated database snapshot/restore utilities.
+Assumptions and Dependencies
+AS-1: All robotic nodes are equipped with dual-core ESP32 microcontrollers featuring at least 4 MB of Flash memory (supporting NVS partitioning) and Wi-Fi/BLE connectivity.
+AS-2: A standard 2.4 GHz Wi-Fi network with HTTP/HTTPS outbound connectivity is available within the robotics laboratory.
+DE-1: The server environment relies on Docker containerization for deterministic orchestration of the Web API, relational database, and caching layers.
+DE-2: Natural language failure summaries depend on an external or locally hosted LLM API service (e.g., OpenAI API or local Ollama instance); however, critical rollback decisions are strictly deterministic and never depend on external network availability.
+
+Scope and Limitations
+Scope of Initial Release
+The initial release (Release 1.0) encompasses the core client-server and embedded architecture required to validate end-to-end staged deployment:
+Backend Server & Web API
+RESTful Web API implementing structured CRUD operations for robotic nodes, deployment groups, configuration profiles, and telemetry packages.
+Deterministic deployment state machine managing rollout phases: PENDING, STAGED_CANARY, EVALUATING, PROMOTED, ROLLED_BACK.
+Relational database persistence (PostgreSQL/SQLite) tracking nodes, configuration schemas, time-series telemetry streams, and failure events.
+Heuristic failure evaluation engine with LLM API prompt generation for automated incident explanations.
+Administrative database backup/restore pipeline with encrypted archive generation.
+IoT Embedded Client (ESP32 Firmware in C++)
+Embedded Wi-Fi client communicating with the Web API over HTTPS.
+Non-Volatile Storage (NVS) Dual-Slot manager maintaining Active_Profile and Golden_Backup_Profile.
+Sensor interface drivers for temperature monitoring and ultrasonic/ToF distance measurement.
+Visual status indicator logic (RGB LED): Blue (Downloading), Amber (Self-Testing), Green (Success), Red (Fault & Rollback).
+Automated Self-Test and Watchdog timer triggering instant hardware rollback if sensor invariants fail.
+Web & Mobile Client Interfaces:
+Web Client (Browser Dashboard): Fleet overview dashboard, configuration JSON editor with side-by-side diff view, staged deployment controls, and telemetry charts.
+Mobile Client (Android / Kotlin): QR-code scanner for node binding, local BLE connection interface, service pre-flight checklist, and manual override trigger.
+Scope of Subsequent Releases
+Release 1.1: Full Over-The-Air (FOTA) binary microprogram flashing in addition to configuration parameter updates.
+Release 1.2: Dynamic peer-to-peer (P2P) mesh configuration sharing between robots (ESP-NOW protocol) for operating in Wi-Fi-denied environments.
+Release 2.0: Multi-tenant laboratory support with fine-grained student permissions, automated grading integration, and cross-fleet federated telemetry analytics.
+Limitations and Exclusions
+LE-1 (Real-Time Motor Actuation): The system does not stream low-level motor PWM pulses or real-time joystick kinematics over the cloud; dynamic kinematic loops remain isolated within the local microcontroller firmware.
+LE-2 (Third-Party Microcontrollers): Release 1.0 strictly targets ESP32 microcontrollers; legacy 8-bit AVR boards (e.g., Arduino Uno) lacking non-volatile memory partitions and wireless networking are explicitly unsupported.
+LE-3 (Autonomous Fleet Re-planning): The system validates and deploys configurations; it does not compute multi-agent spatial path planning or collision avoidance algorithms.
+Business Context
+Stakeholder Profiles
+Stakeholder
+Major Value
+Attitudes
+Major Interests
+Constraints
+Laboratory Instructors & Professors
+Zero downtime during laboratory classes; rapid distribution of lab exercises; automated grading checklists.
+Highly positive; eager to eliminate manual USB flashing across dozens of student robots.
+Staging reliability; canary safety; student access control; automated failure reports.
+Limited time for software setup; requires intuitive web UI.
+Robotics Students
+Rapid testing of algorithms; instant visual feedback (LED/App); safe experimentation without fear of permanently damaging hardware.
+Positive, though prone to trial-and-error mistakes that could submit erratic parameters.
+Ease of configuration submission; clear feedback on why a profile failed.
+Must be constrained by strict parameter validation ranges.
+Laboratory System Administrators
+Centralized audit trails; security compliance; automated backups; minimal manual hardware maintenance.
+Cautious regarding network security, Wi-Fi saturation, and system stability.
+Role-based authentication; low network overhead; easy backup/restore.
+Strict adherence to university IT security policies and local data storage.
+Academic Department Management
+Extended hardware lifecycle; reduced repair costs; modern engineering methodology for students.
+Supportive; views the project as a showcase of modern DevOps/MLOps applied to physical systems.
+Budget optimization; educational accreditation compliance; high student satisfaction.
+Finite financial budget and strict semester milestone deadlines.
+
+
+Project Priorities
+Dimension
+Driver (Top Priority Objective)
+Constraint (State Limits)
+Degree of Freedom (Allowable Range)
+Schedule
+Interim evaluation prototype (Release 0.9) fully demonstrable by 21.11.2026; final comprehensive defense by 12.12.2026.
+Academic semester deadlines are strictly non-negotiable.
+Specific secondary API endpoints may be refined between interim and final deadlines.
+Features
+100% of core Canary Staging, Self-Test, and NVS Rollback workflows must be fully functional.
+Scope defined in Section 3.1 must be delivered without omitting IoT/Backend interaction.
+Advanced UI animations and subsequent release items (Release 1.1) may be deferred.
+Quality
+Deterministic rollback execution must pass 100% of automated and physical fault-injection tests.
+No test failures allowed on safety-critical hardware invariants.
+Code coverage target: $\ge 80\%$ on backend business logic; $\ge 90\%$ on firmware NVS handlers.
+Staff
+1 Software Engineering Student (Anastasiia Naboka, Group PZPI-24-1).
+Single-developer project with academic supervision.
+Open-source libraries and verified framework modules may be leveraged.
+Cost
+Zero software licensing costs; budget restricted to academic lab hardware (ESP32 kits, sensors, breadboards).
+Total hardware expenditure capped at standard laboratory budget.
+Use of open-source frameworks (FastAPI/Ktor, PostgreSQL, React/Vanilla, PlatformIO).
+
+
+Operating Environment
+Server Environment
+Operating System: Linux (Ubuntu 22.04 LTS / Debian 12) or containerized Linux Alpine.
+Runtime / Framework: Kotlin (Ktor / JVM 21) or Python 3.12 (FastAPI / Uvicorn).
+Persistence Layer: PostgreSQL 16 (or SQLite 3 for localized lightweight testbenches).
+Containerization: Docker & Docker Compose.
+IoT Client Hardware & Firmware Environment
+Microcontroller: Dual-core ESP32-WROOM-32 (240 MHz, 520 KB SRAM, 4 MB Flash).
+Firmware Toolchain: C++17 via ESP-IDF / PlatformIO / Arduino Core for ESP32.
+Memory Architecture: Non-Volatile Storage (NVS) partitioned into active and backup configuration namespaces.
+Peripherals: HC-SR04 ultrasonic distance sensor, internal/external temperature sensor (DS18B20), common-cathode RGB status LED.
+Client Interfaces
+Web Dashboard: Modern evergreen browsers (Chrome 120+, Firefox 120+, Safari 17+).
+Mobile Device: Android OS 10.0+ (API Level 29+) with Bluetooth Low Energy (BLE 4.2+) and camera hardware for QR acquisition.
+Availability, Reliability, and Security Requirements
+System uptime 99.5% during scheduled university laboratory operating hours.
+Communications secured via TLS 1.3 / HTTPS for API traffic; BLE interactions authenticated via shared pairing keys.
+Strict transaction isolation ensuring that failed network transmissions never overwrite valid active NVS configuration slots.
