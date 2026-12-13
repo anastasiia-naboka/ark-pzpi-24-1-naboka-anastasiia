@@ -2,7 +2,6 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.database import engine, Base
 
-# Імпорт моделей для реєстрації в БД
 from app.models.user import User
 from app.models.group import DeploymentGroup
 from app.models.configuration import Configuration

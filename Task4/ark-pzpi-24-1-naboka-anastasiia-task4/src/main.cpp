@@ -9,11 +9,18 @@ StatusIndicator indicator;
 ConfigManager configMgr;
 SensorService sensors;
 TelemetryClient telemetry(
-    "NURE_Robotics_Lab",
-    "LabPassword2026",
-    "http://localhost:8000/api/v1/telemetry",
+    "Wokwi-GUEST",
+    "",
+    "https://tiring-ninth-arrange.ngrok-free.dev",
     "ROBOT-ESP32-01"
 );
+
+unsigned long lastSensorCheckMs = 0;
+unsigned long lastTelemetryMs = 0;
+bool wasInFault = false;
+
+constexpr unsigned long SENSOR_INTERVAL_MS = 300;
+constexpr unsigned long TELEMETRY_INTERVAL_MS = 5000;
 
 void setup() {
     Serial.begin(115200);
@@ -22,33 +29,54 @@ void setup() {
     sensors.init();
     configMgr.init();
 
+    indicator.setState(DeviceState::SELF_TEST);
     if (telemetry.connectWifi()) {
+        Serial.println("[WiFi] Connected to Wokwi-GUEST");
         indicator.setState(DeviceState::ONLINE);
+    } else {
+        Serial.println("[WiFi] Connection failed");
     }
 }
 
 void loop() {
-    // 1. Опитування сенсорів із цифровою фільтрацією
+    unsigned long now = millis();
+    if (now - lastSensorCheckMs < SENSOR_INTERVAL_MS) {
+        return;
+    }
+    lastSensorCheckMs = now;
+
+    // Опитування сенсорів із цифровою фільтрацією EMA
     float currentTemp = sensors.readFilteredTemperature();
     float currentDist = sensors.readDistanceCm();
     const RobotProfile& profile = configMgr.getActiveProfile();
 
-    // 2. Виконання циклу самотестування (Self-Test)
-    indicator.setState(DeviceState::SELF_TEST);
-    delay(400);
+    bool isFault = (currentTemp > profile.tempLimit || currentDist < profile.minDistance);
 
-    if (currentTemp > profile.tempLimit || currentDist < profile.minDistance) {
-        // Аварійний відкат у разі порушення інваріантів
+    Serial.printf("[Sensors] Temp(EMA): %.2f C (lim %.1f) | Dist: %.2f cm (min %.1f) | State: %s\n",
+                  currentTemp, profile.tempLimit,
+                  currentDist, profile.minDistance,
+                  isFault ? "FAULT" : "ONLINE");
+
+    // Миттєве оновлення RGB-індикатора та локальний відкат при аварії
+    if (isFault) {
         indicator.setState(DeviceState::FAULT);
-        configMgr.loadProfile(true); // Завантаження Golden слота
-        telemetry.sendTelemetry(currentTemp, currentDist, "OVERHEAT_FAULT", "CRITICAL_TEMP");
-        delay(10000);
-        return;
+        if (!wasInFault) {
+            configMgr.loadProfile(true); // Відкат на Golden Profile
+        }
+    } else {
+        indicator.setState(DeviceState::ONLINE);
     }
 
-    // 3. Штатна передача телеметрії
-    indicator.setState(DeviceState::ONLINE);
-    telemetry.sendTelemetry(currentTemp, currentDist, "NONE", "OK");
+    // Відправка телеметрії раз на 5 с або миттєво при переході у FAULT
+    bool faultJustTriggered = (isFault && !wasInFault);
+    if (faultJustTriggered || (now - lastTelemetryMs >= TELEMETRY_INTERVAL_MS)) {
+        lastTelemetryMs = now;
+        if (isFault) {
+            telemetry.sendTelemetry(currentTemp, currentDist, "OVERHEAT_FAULT", "CRITICAL_TEMP");
+        } else {
+            telemetry.sendTelemetry(currentTemp, currentDist, "NONE", "OK");
+        }
+    }
 
-    delay(5000);
+    wasInFault = isFault;
 }

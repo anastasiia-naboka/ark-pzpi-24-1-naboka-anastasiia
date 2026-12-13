@@ -1,4 +1,5 @@
 #include "SensorService.h"
+#include <math.h>
 
 void SensorService::init() {
     pinMode(PinConfig::TRIG, OUTPUT);
@@ -6,9 +7,12 @@ void SensorService::init() {
 }
 
 float SensorService::readFilteredTemperature() {
+    const float BETA = 3950.0f;
     int rawAdc = analogRead(PinConfig::TEMP_ADC);
-    float rawTemp = static_cast<float>(rawAdc) * 0.0244f;
-    // Цифровий фільтр EMA: EMA_t = alpha * X_t + (1 - alpha) * EMA_{t-1}
+    if (rawAdc <= 0) rawAdc = 1;
+    if (rawAdc >= 4095) rawAdc = 4094;
+
+    float rawTemp = 1.0f / (log(1.0f / (4095.0f / static_cast<float>(rawAdc) - 1.0f)) / BETA + 1.0f / 298.15f) - 273.15f;
     _lastTempEma = (_alpha * rawTemp) + ((1.0f - _alpha) * _lastTempEma);
     return _lastTempEma;
 }
