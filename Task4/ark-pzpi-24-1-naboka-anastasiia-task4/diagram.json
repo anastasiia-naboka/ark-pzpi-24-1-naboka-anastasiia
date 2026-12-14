@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "author": "Anastasiia Naboka",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+    "type": "wokwi-rgb-led",
+    "id": "rgb1",
+    "top": 40,
+    "left": -140,
+    "attrs": { "common": "cathode" }
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "ultrasonic1",
+      "top": -130,
+      "left": 180,
+      "attrs": { "distance": "30" }
+    },
+    {
+      "type": "wokwi-ntc-temperature-sensor",
+      "id": "ntc1",
+      "top": 120,
+      "left": 210,
+      "attrs": { "temperature": "36" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "rgb1:R", "esp:25", "red", [] ],
+    [ "rgb1:G", "esp:26", "green", [] ],
+    [ "rgb1:B", "esp:27", "blue", [] ],
+    [ "rgb1:COM", "esp:GND.1", "black", [] ],
+
+    [ "ultrasonic1:VCC", "esp:5V", "red", [] ],
+    [ "ultrasonic1:TRIG", "esp:12", "purple", [] ],
+    [ "ultrasonic1:ECHO", "esp:13", "orange", [] ],
+    [ "ultrasonic1:GND", "esp:GND.2", "black", [] ],
+
+    [ "ntc1:VCC", "esp:3V3", "red", [] ],
+    [ "ntc1:OUT", "esp:34", "yellow", [] ],
+    [ "ntc1:GND", "esp:GND.3", "black", [] ]
+  ],
+  "dependencies": {}
+}
